@@ -1,9 +1,9 @@
 # LiteLLM router on ct-app (lab-app.example, 10.0.0.10).
 # LAN-only bind. Do not publish 0.0.0.0. Do not restart Traefik from this stack.
 # inference.example.com was cut over to this service on 2026-11-26.
-# No env_file / LITELLM_MASTER_KEY yet: Hermes (and its profiles / Assist
-# Bridge / gateway) call http://10.0.0.10:4000/v1 with api_key 'none'.
-# Enabling a master key would break those clients. Open decision; see README.
+# No env_file / LITELLM_MASTER_KEY yet: LAN clients call
+# http://10.0.0.10:4000/v1 with api_key 'none'. Enabling a master key would
+# break those clients until they are given the key. See README.
 services:
   litellm:
     image: ghcr.io/berriai/litellm:v1.111.0
