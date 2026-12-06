@@ -1,0 +1,5 @@
+# Example Traefik forwardAuth / basic-auth users file.
+# Do not commit real passwords or tokens.
+# users:
+#   - name: example-gateway-key
+#     password: "replace-with-a-hashed-secret"

@@ -1,0 +1,7 @@
+.env
+*.bak
+*.bak-*
+__pycache__/
+.DS_Store
+config.yaml
+traefik/inference-keys.yml

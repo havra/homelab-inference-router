@@ -1,0 +1,59 @@
+# Inference gateway - key-gated OpenAI-compatible API to the DGX Spark.
+# Public route: internet -> Azure relays (proxyProtocol) -> this router.
+# Auth: forwardAuth to example-gateway-auth /validate (fails closed: if the validator
+# is down, requests are rejected, never passed through). The client's
+# Authorization header is replaced with a fixed internal marker via
+# authResponseHeaders, so client keys never reach the backend.
+# SSE/streaming: flushInterval 1ms + responseBuffering false. No upgrade
+# headers (plain HTTP/SSE, no websockets).
+# Do NOT add tinyauth here (raw API surface; keys are the auth boundary).
+# Per-key rate limits live in the validator (example-gateway-auth container), not
+# here - Traefik rateLimit is IP-keyed and would lump all relay traffic.
+# Payload cap: enforced in /validate via the forwarded Content-Length header
+# (32 MiB). Traefik v3.7.14 has no responseBuffering toggle, and the classic
+# buffering middleware buffers responses too (would break SSE), so no
+# buffering middleware here. Chunked (no Content-Length) uploads skip the cap.
+# Ricardo-approved 2026-11-03. Rollback: delete this file (hot reload).
+#
+# Snapshot of live /root/traefik/config/dynamic/inference.yml on ct-app
+# after the 2026-11-26 cutover (service URL -> http://10.0.0.10:4000).
+# Backup on host: inference.yml.bak-20261126-095341. No secrets in this file.
+http:
+  routers:
+    inference:
+      rule: "Host(`inference.example.com`)"
+      entrypoints:
+        - websecure
+      service: inference-spark
+      tls:
+        certResolver: letsencrypt
+      middlewares:
+        - inference-key-auth
+        - inference-req-cap
+  middlewares:
+    inference-req-cap:
+      # Request-size cap only (413). maxResponseBodyBytes deliberately unset:
+      # responses must stream (SSE). Verified below that streaming survives.
+      buffering:
+        maxRequestBodyBytes: 33554432
+    inference-key-auth:
+      forwardAuth:
+        address: "http://10.0.0.10:8797/validate"
+        trustForwardHeader: false
+        maxResponseBodySize: 8192
+        authResponseHeaders:
+          - "Authorization"
+        authRequestHeaders:
+          - "Authorization"
+          - "Content-Length"
+          - "X-Forwarded-Method"
+          - "X-Forwarded-Proto"
+          - "X-Forwarded-Host"
+          - "X-Forwarded-Uri"
+  services:
+    inference-spark:
+      loadBalancer:
+        responseForwarding:
+          flushInterval: 1ms
+        servers:
+          - url: "http://10.0.0.10:4000"

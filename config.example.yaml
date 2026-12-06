@@ -1,0 +1,31 @@
+# Example LiteLLM proxy config. Copy to config.yaml and edit.
+# No live keys belong in this file. Prefer environment variables.
+
+model_list:
+  - model_name: default
+    litellm_params:
+      model: openai/your-primary-model
+      api_base: http://10.0.0.11:8020/v1
+      api_key: "none"   # keyless LAN engine; otherwise set os.environ/ENGINE_API_KEY
+  - model_name: opencode
+    litellm_params:
+      model: openai/your-primary-model
+      api_base: http://10.0.0.11:8020/v1
+      api_key: "none"
+  - model_name: backup
+    litellm_params:
+      model: openai/your-primary-model
+      api_base: http://10.0.0.11:8020/v1
+      api_key: "none"
+  - model_name: your-primary-model
+    litellm_params:
+      model: openai/your-primary-model
+      api_base: http://10.0.0.11:8020/v1
+      api_key: "none"
+
+# Phase 1: no silent fallbacks. A down engine should fail clearly.
+router_settings:
+  num_retries: 0
+
+# Optional: map OpenAI-style reasoning effort values for a specific alias.
+# See reasoning_map.py.
